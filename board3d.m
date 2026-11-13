@@ -5,24 +5,28 @@
 
 zExag = 2;            % ponytail: tilt is only a few cm, so z is drawn 2x. Set 1 for true scale
 r = 0.02135;          % golf ball radius
-zc = [1.3 5 7 3]/100; % felt surface height at corners A B C D (m above table)
+zc = [3.0 6.5 6.5 3.0]/100; % felt height at corners A B C D (m above table), from the team's board STL (板ver3). Drawing only:
+                      % the physics uses the slope measured from the video
 zBoard = @(x, y) zc(1)*(1-x/L).*(1-y/W) + zc(2)*(1-x/L).*(y/W) + zc(3)*(x/L).*(y/W) + zc(4)*(x/L).*(1-y/W);
 
 figure('Color', 'w'); hold on; grid on;
-set(gca, 'Position', [0.08 0.27 0.88 0.58]);   % room at the bottom for the ramp sliders
+set(gca, 'Position', [0.08 0.33 0.88 0.53]);   % room at the bottom for the controls
 try, theme(gcf, 'light'); end   % MATLAB dark mode greys out all text; force light (no-op on older MATLAB/Octave)
 daspect([1 1 1/zExag]); view(-10, 50);
 xlabel({'x (m), A -> D', 'x (m)、A→D'}); ylabel({'distance from A-D edge (m)', 'A-D辺からの距離 (m)'}); zlabel({'z (m)', '高さ (m)'});
 
 % table, felt, board edges
 surf([-0.2 L+0.1; -0.2 L+0.1], -[-0.2 -0.2; W+0.1 W+0.1], zeros(2), 'FaceColor', [0.93 0.85 0.7], 'EdgeColor', 'none');
-[bx, by] = meshgrid([0 L], [0 W]);
-surf(bx, -by, zBoard(bx, by), 'FaceColor', [0.75 0.75 0.75], 'EdgeColor', 'k');
-ex = [0 L L 0 0];  ey = [0 0 W W 0];
-for k = 1:4  % side skirts down to the table
-    xs = ex(k:k+1);  ys = ey(k:k+1);
-    fill3([xs fliplr(xs)], -[ys fliplr(ys)], [zBoard(xs, ys) 0 0], [0.6 0.6 0.6]);
+% CAD parts from the team's STL export, converted to board coordinates (cad/*.stl): board, goal, launcher base (2 pegs)
+here = fileparts(mfilename('fullpath'));
+cad = {'board', [0.62 0.62 0.62]; 'goal', [0.15 0.15 0.15]; 'base', [0.3 0.3 0.35]};
+for k = 1:size(cad, 1)
+    [Fc, Vc] = read_stl(fullfile(here, 'cad', [cad{k,1} '.stl']));
+    patch('Faces', Fc, 'Vertices', Vc .* [1 -1 1], 'FaceColor', cad{k,2}, 'EdgeColor', 'none', 'FaceLighting', 'gouraud');
 end
+[bx, by] = meshgrid([0 L], [0 W]);
+surf(bx, -by, zBoard(bx, by) + 0.0005, 'FaceColor', [0.75 0.75 0.75], 'EdgeColor', 'k');   % felt top, outlined
+try, camlight('headlight'); end
 lbl = {'A', 'B', 'C', 'D'};  cx4 = [0 0 L L];  cy4 = [0 W W 0];
 off = 0.07;                                      % labels sit just outside each corner, boxed so they read on any background
 for k = 1:4
@@ -30,25 +34,6 @@ for k = 1:4
          'FontWeight', 'bold', 'FontSize', 18, 'Color', 'k', 'BackgroundColor', [1 1 0.75], 'EdgeColor', 'k', 'Clipping', 'off', ...
          'HorizontalAlignment', 'center');
 end
-
-% cups: U shape, opening on the board edge, 6 cm wide, 7.5 cm deep
-% both cups identical; height is cosmetic (ball scoring is decided at the felt edge). Rail between them not drawn
-cupH = 0.10;  cups = {cupA_B, cupA_D};  depth = 0.075;  half = 0.03;
-t = linspace(-pi/2, pi/2, 20);
-for c = 1:2
-    out = [-(depth-half)*ones(1,2), -(depth-half) - half*cos(t), -(depth-half)*ones(1,2)];  % outward from edge
-    out(1) = 0;  out(end) = 0;
-    along = cups{c}(1) + [-half, -half, half*sin(t), half, half];
-    if c == 1, ux = out; uy = along; else, ux = along; uy = out; end   % A-B cup sticks out in -x, A-D cup in -y
-    surf([ux; ux], -[uy; uy], [zeros(size(ux)); cupH*ones(size(ux))], 'FaceColor', [0.15 0.15 0.15], 'FaceAlpha', 0.7, 'EdgeColor', 'none');
-end
-
-% launcher base: quarter circle in corner D, raised inner disk + lower outer ring (the chute itself is drawn by ramp_slider)
-ta = linspace(0, 90, 30)';
-arc = @(r) S.pivot + r * [-cosd(ta), sind(ta)];
-inner = [S.pivot; arc(S.r_base(1))];  ring = [arc(S.r_base(2)); flipud(arc(S.r_base(1)))];
-fill3(ring(:,1),  -ring(:,2),  zBoard(ring(:,1),  ring(:,2))  + S.h_base(2), [0.55 0.6 0.75]);
-fill3(inner(:,1), -inner(:,2), zBoard(inner(:,1), inner(:,2)) + S.h_base(1), [0.45 0.5 0.7]);
 
 % paths: roll on felt, then fall off the edge into the cup
 [sxp, syp, szp] = sphere(16);
@@ -70,7 +55,7 @@ for c = 1:2
     tf = (0:0.01:sqrt(2*z(end)/g))';                    % free fall from edge height to table
     drop = [p(end,:) + tf*vel, z(end) - 0.5*g*tf.^2];
     drop(:,3) = max(drop(:,3), r);
-    lim = -(depth - r);                                 % cup back wall stops the ball
+    lim = -(0.05 - r);                                  % cup back wall (50 mm inside) stops the ball
     if c == 1, drop(:,1) = max(drop(:,1), lim); else, drop(:,2) = max(drop(:,2), lim); end
     P{c} = [p z; drop];
     plot3(P{c}(:,1), -P{c}(:,2), P{c}(:,3), [cols(c) '--'], 'LineWidth', 1.5);

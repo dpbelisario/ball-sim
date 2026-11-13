@@ -12,6 +12,7 @@ toolboxes, no absolute paths, so the same files run on local MATLAB and on MATLA
 | `board3d.m` | Animated 3D view of the board, cups and the two best shots. |
 | `ramp_slider.m` | Controls under the 3D board: one angle slider (0-90 deg, 0.1 deg arrows) with live path, ball and IN/MISS; Play, Stop, Aim A-B, Aim A-D buttons; scoring windows listed. Called by `board3d`; fresh board: `close all; board3d`. |
 | `scoring_windows.m` | Simulates every angle at the fixed exit speed and returns the angle windows that land in each cup. |
+| `read_stl.m` | Reads the CAD parts in `cad/` (board, goal, 2-peg base, chute), converted from the team's STL export to board coordinates. |
 | `gitsync.m` | Optional helper: `gitsync` pulls, `gitsync('message')` commits and pushes. |
 
 ## Run it

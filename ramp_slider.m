@@ -10,8 +10,10 @@ function ramp_slider(f, S)
 ax = findobj(f, 'Type', 'axes');  ax = ax(1);
 zB = @(x, y) bilin(S.zc, min(max(x, 0), S.L)/S.L, min(max(y, 0), S.W)/S.W);
 [h.sx, h.sy, h.sz] = sphere(16);
-h.path  = plot3(ax, NaN, NaN, NaN, '-', 'LineWidth', 3, 'Color', [1 0.5 0]);
-h.chute = fill3(ax, NaN(4,1), NaN(4,1), NaN(4,1), [0.15 0.3 0.85]);   % the turning chute, redrawn at each angle
+h.path  = plot3(ax, NaN, NaN, NaN, '-', 'LineWidth', 4, 'Color', [0.9 0 0]);   % red path, like the tracking video (grows during Play)
+[Fc, Vc] = read_stl(fullfile(fileparts(mfilename('fullpath')), 'cad', 'chute.stl'));   % chute from the STL, set at S.th_design
+h.chuteV = Vc;
+h.chute = patch(ax, 'Faces', Fc, 'Vertices', Vc .* [1 -1 1], 'FaceColor', [0.1 0.1 0.12], 'EdgeColor', 'none', 'FaceLighting', 'gouraud');
 h.ball  = findobj(f, 'Tag', 'ball');
 h.title = get(ax, 'Title');
 h.fig   = f;
@@ -24,6 +26,15 @@ h.val = uicontrol(f, 'Style', 'text', 'Units', 'normalized', 'Position', [0.85 0
                   'FontWeight', 'bold', 'FontSize', 12, 'String', '');
 uicontrol(f, 'Style', 'text', 'Units', 'normalized', 'Position', [0.02 0.005 0.96 0.10], 'BackgroundColor', 'w', ...
           'HorizontalAlignment', 'left', 'String', windowText(S));
+
+% preset angles: toggle buttons light up when the slider is on one; 'Snap' makes the slider jump between them only
+h.presets = 26:30;  h.pre = zeros(1, numel(h.presets));
+for i = 1:numel(h.presets)
+    h.pre(i) = uicontrol(f, 'Style', 'togglebutton', 'Units', 'normalized', 'Position', [0.02 + 0.09*(i-1) 0.255 0.08 0.05], ...
+                         'String', sprintf('%d°', h.presets(i)));
+end
+h.snap = uicontrol(f, 'Style', 'checkbox', 'Units', 'normalized', 'Position', [0.48 0.255 0.40 0.05], 'BackgroundColor', 'w', ...
+                   'String', 'Snap to 26–30° / 26～30°にスナップ');
 
 btn = @(x, w, str, fn) uicontrol(f, 'Style', 'pushbutton', 'Units', 'normalized', 'Position', [x 0.185 w 0.055], ...
                                   'String', str, 'Callback', fn);
@@ -45,7 +56,10 @@ try
 end
 
 cb = @(~, ~) redraw(h, S, zB);
-set(h.ang, 'Callback', cb);
+set([h.ang h.snap], 'Callback', cb);
+for i = 1:numel(h.presets)
+    set(h.pre(i), 'Callback', @(~, ~) gopreset(h, S, zB, i));
+end
 try   % live update while dragging (MATLAB); Octave just updates on release
     addlistener(h.ang, 'ContinuousValueChange', cb);
 end
@@ -79,6 +93,11 @@ id = getappdata(f, 'run');  if isempty(id), id = 0; end
 id = id + 1;  setappdata(f, 'run', id);
 end
 
+function gopreset(h, S, zB, i)   % preset button: jump to that angle and play the shot
+set(h.ang, 'Value', h.presets(i));
+play(h, S, zB);
+end
+
 function goaim(h, S, zB, c)
 if isnan(S.best(c, 2)), return; end   % no scoring angle for that cup from here
 set(h.ang, 'Value', S.best(c, 2));
@@ -94,7 +113,12 @@ fall = linspace(z(end), S.r, 6)';                 % ball drops to the table if i
 id = bump(h.fig);
 for i = [k, -(1:numel(fall))]
     if ~ishandle(h.fig) || getappdata(h.fig, 'run') ~= id, return; end   % stopped, slider moved, or closed
-    if i > 0, x = p(i,1); y = p(i,2); zz = z(i); else, x = p(n,1); y = p(n,2); zz = fall(-i); end
+    if i > 0
+        x = p(i,1); y = p(i,2); zz = z(i);
+        set(h.path, 'XData', p(1:i,1), 'YData', -p(1:i,2), 'ZData', z(1:i));   % red line follows the ball
+    else
+        x = p(n,1); y = p(n,2); zz = fall(-i);
+    end
     set(h.ball, 'XData', x + S.r*h.sx, 'YData', -y + S.r*h.sy, 'ZData', zz + S.r*h.sz/S.zExag);
     drawnow; pause(0.05);
 end
@@ -107,14 +131,17 @@ end
 function [p, z] = redraw(h, S, zB)
 bump(h.fig);                                      % stop any running animation
 th = round(get(h.ang, 'Value') * 10) / 10;        % 0.1 deg steps
+if get(h.snap, 'Value')                           % snap: only the preset angles
+    [~, i] = min(abs(h.presets - th));  th = h.presets(i);  set(h.ang, 'Value', th);
+end
+for i = 1:numel(h.presets), set(h.pre(i), 'Value', abs(th - h.presets(i)) < 0.05); end   % light up the matching preset
 set(h.val, 'String', sprintf('%.1f°', th));
 [hit, e, p] = simulate(S.P0at(th), S.v0, th, S.ag, S.c_r, S.L, S.W);
 z = zB(p(:,1), p(:,2)) + S.r;                     % drawn mirrored (-y), same as board3d
 set(h.path, 'XData', p(:,1), 'YData', -p(:,2), 'ZData', z);
-d = [-cosd(th), sind(th)];  nrm = [d(2), -d(1)] * 0.03;   % chute axis and half-width (4 cm gap + rails)
-c4 = [S.pivot + S.r_back*d + nrm; S.pivot + S.r_exit*d + nrm; S.pivot + S.r_exit*d - nrm; S.pivot + S.r_back*d - nrm];
-zc4 = zB(c4(:,1), c4(:,2)) + [S.h_base(1) + 0.022; 0.004; 0.004; S.h_base(1) + 0.022];   % ~5 cm high at the back, on the felt at the tip
-set(h.chute, 'XData', c4(:,1), 'YData', -c4(:,2), 'ZData', zc4);
+dth = th - S.th_design;  Rm = [cosd(-dth), -sind(-dth); sind(-dth), cosd(-dth)];   % turn the STL chute about corner D
+xy = (h.chuteV(:, 1:2) - S.pivot) * Rm.' + S.pivot;
+set(h.chute, 'Vertices', [xy(:,1), -xy(:,2), h.chuteV(:,3)]);
 if ~isempty(h.ball)
     set(h.ball, 'XData', e(1) + S.r*h.sx, 'YData', -e(2) + S.r*h.sy, 'ZData', z(end) + S.r*h.sz/S.zExag);
 end
