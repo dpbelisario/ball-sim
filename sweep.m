@@ -21,8 +21,6 @@ assert(sqrt(r_ball^2 - (r_ball - rail)^2) < gap/2, 'ball rides on the rails, not
 drop = h_release - r_ball;                                % ball centre drop: 3.8 cm (the backstop keeps it off the very top)
 v0_ideal = sqrt(10/7 * g * drop) * (5*cos(th_ramp) + 2) / 7;   % ideal physics: 0.68 m/s
 v0 = 0.73;                                % sanded ramp: the team's fixed 30 deg shot goes into the A-B cup -> 0.71-0.74 m/s, centred 0.73
-% Other release heights (ramp-height slider in the 3D view): same chute, speed scales with sqrt(drop)
-v0h = @(h) v0 * sqrt(max(h - r_ball, 0) / (h_release - r_ball));
 
 %% Goals (cups sit just off the felt edge, beside corner A)
 cupA_B = [0.1364, 0.050]; % [centre along y, inner opening] on edge x=0 (A-B edge)   } from the goal STL (ゴール):
@@ -40,8 +38,7 @@ th_list = 0:0.1:90;       % angle (deg): 0 = chute along the D->A edge toward A,
 th_design = 30;           % angle the peg locks the chute at in the STL assembly; the 3D board opens here
 
 S = struct('L', L, 'W', W, 'g', g, 'ag', ag, 'c_r', c_r, 'v0', v0, 'P0at', P0at, 'pivot', pivot, 'r_exit', r_exit, ...
-           'r_back', r_back, 'r_base', r_base, 'h_base', h_base, 'cupA_B', cupA_B, 'cupA_D', cupA_D, 'th_design', th_design, ...
-           'h0', h_release, 'v0h', v0h, 'r_ball', r_ball, 'th_ramp', th_ramp);
+           'r_back', r_back, 'r_base', r_base, 'h_base', h_base, 'cupA_B', cupA_B, 'cupA_D', cupA_D, 'th_design', th_design);
 [win, hit, exitPt] = scoring_windows(S, th_list);
 
 %% Self-check: ball released at rest with no drag must roll toward A

@@ -1,69 +1,47 @@
 function ramp_slider(f, S)
-% ramp_slider(f, S) — adds controls to the 3D board figure f (made by board3d):
-%   angle slider: ramp angle 0-90 deg (arrows = 0.1 deg, track click = 1 deg) -> path, ball, IN/MISS redraw live
-%   height slider: release height of the ball centre above the felt (cm). Default (STL) is marked; changing it changes
-%                  the exit speed (v ~ sqrt(drop)) and recomputes the scoring windows. A marker on the chute shows it.
-%   buttons: Play (animate current shot), Stop, Aim A-B / Aim A-D (middle of that cup's widest window), 28-32 deg presets
-% Moving a slider or pressing any button stops a running animation. Fresh board: close all; board3d
-% ramp_slider — 3D表示に操作パネル：角度スライダー、ランプ高さスライダー（既定値に印）、再生／停止／狙いボタン、成功角度範囲。
+% ramp_slider(f, S) — adds controls to the 3D board figure f (made by board3d). The ramp is fixed
+% (exit speed S.v0); only the angle changes:
+%   slider: ramp angle 0-90 deg (arrows = 0.1 deg, track click = 1 deg) -> path, ball, IN/MISS redraw live
+%   buttons: Play (animate current shot), Stop, Aim A-B / Aim A-D (jump to the middle of that cup's widest window)
+%   the scoring angle windows for both cups are listed under the slider
+% Moving the slider or pressing any button stops a running animation. Fresh board: close all; board3d
+% ramp_slider — 3D表示に操作パネル：角度スライダー（0～90°）、再生／停止／狙いボタン、成功角度範囲の表示。
 
 ax = findobj(f, 'Type', 'axes');  ax = ax(1);
-S.hmin = 0.03;  S.hmax = 0.10;            % height slider range (m)
-S.h = S.h0;  S.v0 = S.v0h(S.h);
-setappdata(f, 'S', S);                    % S changes with the height slider, so callbacks read it from here
 zB = @(x, y) bilin(S.zc, min(max(x, 0), S.L)/S.L, min(max(y, 0), S.W)/S.W);
 [h.sx, h.sy, h.sz] = sphere(16);
 h.path  = plot3(ax, NaN, NaN, NaN, '-', 'LineWidth', 4, 'Color', [0.9 0 0]);   % red path, like the tracking video (grows during Play)
 [Fc, Vc] = read_stl(fullfile(fileparts(mfilename('fullpath')), 'cad', 'chute.stl'));   % chute from the STL, set at S.th_design
 h.chuteV = Vc;
 h.chute = patch(ax, 'Faces', Fc, 'Vertices', Vc .* [1 -1 1], 'FaceColor', [0.1 0.1 0.12], 'EdgeColor', 'none', 'FaceLighting', 'gouraud');
-% release-height marker: ball at the release point, a stem down to the felt and a label
-h.relBall = surf(ax, NaN(2), NaN(2), NaN(2), 'FaceColor', [1 0.5 0], 'EdgeColor', 'none', 'FaceAlpha', 0.6);
-h.relStem = plot3(ax, NaN, NaN, NaN, '-', 'Color', [0 0.6 0], 'LineWidth', 3);
-h.relTxt  = text(ax, NaN, NaN, NaN, '', 'Color', [0 0.45 0], 'FontWeight', 'bold', 'BackgroundColor', [0.9 1 0.9], 'Clipping', 'off');
 h.ball  = findobj(f, 'Tag', 'ball');
 h.title = get(ax, 'Title');
 h.fig   = f;
-set(ax, 'Position', [0.08 0.40 0.88 0.50]);   % room for the extra slider row
 
-% angle row
 uicontrol(f, 'Style', 'text', 'Units', 'normalized', 'Position', [0.02 0.115 0.20 0.05], 'BackgroundColor', 'w', ...
           'String', 'Angle / 角度', 'FontWeight', 'bold');
 h.ang = uicontrol(f, 'Style', 'slider', 'Units', 'normalized', 'Position', [0.22 0.12 0.62 0.045], ...
                   'Min', 0, 'Max', 90, 'Value', 45, 'SliderStep', [0.1 1]/90);
 h.val = uicontrol(f, 'Style', 'text', 'Units', 'normalized', 'Position', [0.85 0.115 0.13 0.05], 'BackgroundColor', 'w', ...
                   'FontWeight', 'bold', 'FontSize', 12, 'String', '');
-h.win = uicontrol(f, 'Style', 'text', 'Units', 'normalized', 'Position', [0.02 0.005 0.96 0.10], 'BackgroundColor', 'w', ...
-                  'HorizontalAlignment', 'left', 'String', '');
-
-% height row, default marked with a green tick above the slider
-uicontrol(f, 'Style', 'text', 'Units', 'normalized', 'Position', [0.02 0.315 0.20 0.05], 'BackgroundColor', 'w', ...
-          'String', 'Ramp height / 高さ', 'FontWeight', 'bold');
-h.hgt = uicontrol(f, 'Style', 'slider', 'Units', 'normalized', 'Position', [0.22 0.32 0.62 0.045], ...
-                  'Min', 100*S.hmin, 'Max', 100*S.hmax, 'Value', 100*S.h0, 'SliderStep', [0.1 1]/(100*(S.hmax - S.hmin)));
-fx = 0.22 + 0.62*(S.h0 - S.hmin)/(S.hmax - S.hmin);
-uicontrol(f, 'Style', 'text', 'Units', 'normalized', 'Position', [fx-0.07 0.362 0.14 0.03], 'BackgroundColor', 'w', ...
-          'ForegroundColor', [0 0.5 0], 'FontWeight', 'bold', 'String', sprintf('▼ default %.1f cm', 100*S.h0));
-h.hval = uicontrol(f, 'Style', 'text', 'Units', 'normalized', 'Position', [0.85 0.31 0.13 0.06], 'BackgroundColor', 'w', ...
-                   'FontWeight', 'bold', 'String', '');
-uicontrol(f, 'Style', 'pushbutton', 'Units', 'normalized', 'Position', [0.85 0.37 0.13 0.03], ...
-          'String', 'Reset / 既定', 'Callback', @(~, ~) resetHeight(h, zB));
+uicontrol(f, 'Style', 'text', 'Units', 'normalized', 'Position', [0.02 0.005 0.96 0.10], 'BackgroundColor', 'w', ...
+          'HorizontalAlignment', 'left', 'String', windowText(S));
 
 % preset angles: toggle buttons light up when the slider is on one; 'Snap' makes the slider jump between them only
-h.presets = 28:32;  h.pre = zeros(1, numel(h.presets));
+h.presets = 26:30;  h.pre = zeros(1, numel(h.presets));
 for i = 1:numel(h.presets)
     h.pre(i) = uicontrol(f, 'Style', 'togglebutton', 'Units', 'normalized', 'Position', [0.02 + 0.09*(i-1) 0.255 0.08 0.05], ...
                          'String', sprintf('%d°', h.presets(i)));
 end
 h.snap = uicontrol(f, 'Style', 'checkbox', 'Units', 'normalized', 'Position', [0.48 0.255 0.40 0.05], 'BackgroundColor', 'w', ...
-                   'String', 'Snap to 28–32° / 28～32°にスナップ');
+                   'String', 'Snap to 26–30° / 26～30°にスナップ');
 
 btn = @(x, w, str, fn) uicontrol(f, 'Style', 'pushbutton', 'Units', 'normalized', 'Position', [x 0.185 w 0.055], ...
                                   'String', str, 'Callback', fn);
-btn(0.02, 0.15, 'Play / 再生',          @(~, ~) play(h, zB));
+btn(0.02, 0.15, 'Play / 再生',          @(~, ~) play(h, S, zB));
 btn(0.18, 0.15, 'Stop / 停止',          @(~, ~) bump(f));
-btn(0.34, 0.19, 'Aim A-B / 狙い A-B',   @(~, ~) goaim(h, zB, 1));
-btn(0.54, 0.19, 'Aim A-D / 狙い A-D',   @(~, ~) goaim(h, zB, 2));
+btn(0.34, 0.19, 'Aim A-B / 狙い A-B',   @(~, ~) goaim(h, S, zB, 1));
+btn(0.54, 0.19, 'Aim A-D / 狙い A-D',   @(~, ~) goaim(h, S, zB, 2));
 btn(0.75, 0.11, '⟲ 15°',               @(~, ~) spin(ax, -15));     % turn the table counterclockwise (seen from above)
 btn(0.87, 0.11, '⟳ 15°',               @(~, ~) spin(ax, +15));     % clockwise
 
@@ -77,38 +55,16 @@ try
     set(r3, 'ActionPostCallback', @(~, ev) view(ev.Axes, getaz(ev.Axes), h.el));
 end
 
-cb = @(~, ~) redraw(h, zB);
+cb = @(~, ~) redraw(h, S, zB);
 set([h.ang h.snap], 'Callback', cb);
-set(h.hgt, 'Callback', @(~, ~) setHeight(h, zB));        % on release: recomputing the windows takes a moment
 for i = 1:numel(h.presets)
-    set(h.pre(i), 'Callback', @(~, ~) gopreset(h, zB, i));
+    set(h.pre(i), 'Callback', @(~, ~) gopreset(h, S, zB, i));
 end
 try   % live update while dragging (MATLAB); Octave just updates on release
     addlistener(h.ang, 'ContinuousValueChange', cb);
 end
 set(h.ang, 'Value', S.th_design);   % open at the design's angle (STL peg position)
-setHeight(h, zB);
-end
-
-function setHeight(h, zB)   % height slider moved: new exit speed, new scoring windows, redraw
-S = getappdata(h.fig, 'S');
-S.h = round(get(h.hgt, 'Value') * 10) / 1000;     % 1 mm steps, metres
-S.v0 = S.v0h(S.h);
-w = scoring_windows(S, 0:0.1:90);  S.win = w;
-for c = 1:2                                       % aim = middle of the widest window
-    if isempty(w{c}), S.best(c, :) = [S.v0 NaN]; else, [~, k] = max(diff(w{c}, 1, 2)); S.best(c, :) = [S.v0 mean(w{c}(k, :))]; end
-end
-setappdata(h.fig, 'S', S);
-if abs(S.h - S.h0) < 5e-4, tag = ' (default)'; else, tag = sprintf(' (%+.1f)', 100*(S.h - S.h0)); end
-set(h.hval, 'String', {sprintf('%.1f cm%s', 100*S.h, tag), sprintf('%.2f m/s', S.v0)});
-set(h.win, 'String', windowText(S));
-redraw(h, zB);
-end
-
-function resetHeight(h, zB)
-S = getappdata(h.fig, 'S');
-set(h.hgt, 'Value', 100*S.h0);
-setHeight(h, zB);
+redraw(h, S, zB);
 end
 
 function spin(ax, d)   % turn the view around the vertical axis only, keep the tilt
@@ -129,7 +85,7 @@ for c = 1:2
 end
 s = {sprintf('Scores / 成功範囲   A-B cup / A-Bカップ: %s', part{1}), ...
      sprintf('                    A-D cup / A-Dカップ: %s', part{2}), ...
-     sprintf('Release height / 高さ %.1f cm  ->  exit speed / 出口速度 %.2f m/s', 100*S.h, S.v0)};
+     sprintf('Exit speed / 出口速度 %.2f m/s  (fixed ramp / ランプ固定)', S.v0)};
 end
 
 function id = bump(f)   % new run id: any animation still looping sees the change and stops
@@ -137,21 +93,19 @@ id = getappdata(f, 'run');  if isempty(id), id = 0; end
 id = id + 1;  setappdata(f, 'run', id);
 end
 
-function gopreset(h, zB, i)   % preset button: jump to that angle and play the shot
+function gopreset(h, S, zB, i)   % preset button: jump to that angle and play the shot
 set(h.ang, 'Value', h.presets(i));
-play(h, zB);
+play(h, S, zB);
 end
 
-function goaim(h, zB, c)
-S = getappdata(h.fig, 'S');
+function goaim(h, S, zB, c)
 if isnan(S.best(c, 2)), return; end   % no scoring angle for that cup from here
 set(h.ang, 'Value', S.best(c, 2));
-play(h, zB);
+play(h, S, zB);
 end
 
-function play(h, zB)
-S = getappdata(h.fig, 'S');
-[p, z] = redraw(h, zB);
+function play(h, S, zB)
+[p, z] = redraw(h, S, zB);
 if isempty(h.ball), return; end
 n = size(p, 1);
 k = [1:5:n, n];                                   % every 5th point = 50 ms frames, real time
@@ -174,8 +128,7 @@ function z = bilin(zc, u, w)   % felt height from corner heights A B C D, u alon
 z = zc(1)*(1-u).*(1-w) + zc(2)*(1-u).*w + zc(3)*u.*w + zc(4)*u.*(1-w);
 end
 
-function [p, z] = redraw(h, zB)
-S = getappdata(h.fig, 'S');
+function [p, z] = redraw(h, S, zB)
 bump(h.fig);                                      % stop any running animation
 th = round(get(h.ang, 'Value') * 10) / 10;        % 0.1 deg steps
 if get(h.snap, 'Value')                           % snap: only the preset angles
@@ -189,12 +142,6 @@ set(h.path, 'XData', p(:,1), 'YData', -p(:,2), 'ZData', z);
 dth = th - S.th_design;  Rm = [cosd(-dth), -sind(-dth); sind(-dth), cosd(-dth)];   % turn the STL chute about corner D
 xy = (h.chuteV(:, 1:2) - S.pivot) * Rm.' + S.pivot;
 set(h.chute, 'Vertices', [xy(:,1), -xy(:,2), h.chuteV(:,3)]);
-% release marker: ball centre S.h above the felt, back up the chute from the tip by (drop / tan(chute slope))
-rr = S.r_exit - (S.h - S.r_ball) / tand(S.th_ramp);
-q = S.pivot + rr * [-cosd(th), sind(th)];  zf = zB(q(1), q(2));
-set(h.relBall, 'XData', q(1) + S.r*h.sx, 'YData', -q(2) + S.r*h.sy, 'ZData', zf + S.h + S.r*h.sz/S.zExag);
-set(h.relStem, 'XData', [q(1) q(1)], 'YData', -[q(2) q(2)], 'ZData', [zf, zf + S.h]);
-set(h.relTxt, 'Position', [q(1), -q(2) - 0.03, zf + S.h + 0.03], 'String', sprintf('h = %.1f cm', 100*S.h));
 if ~isempty(h.ball)
     set(h.ball, 'XData', e(1) + S.r*h.sx, 'YData', -e(2) + S.r*h.sy, 'ZData', z(end) + S.r*h.sz/S.zExag);
 end
@@ -211,5 +158,5 @@ else
     res = sprintf('MISS: off the %s edge %.0f cm from A (cup = %.1f-%.1f cm) / 失敗：%s辺、Aから %.0f cm で落下', ...
                   edgeName{hit}, 100*along, cr(1), cr(2), edgeName{hit}, 100*along);  col = [0.4 0.4 0.4];
 end
-set(h.title, 'String', {sprintf('Angle / 角度 %.1f°   height / 高さ %.1f cm   (exit speed / 出口速度 %.2f m/s)', th, 100*S.h, S.v0), res}, 'Color', col);
+set(h.title, 'String', {sprintf('Angle / 角度 %.1f°   (exit speed / 出口速度 %.2f m/s)', th, S.v0), res}, 'Color', col);
 end
