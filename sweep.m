@@ -8,10 +8,10 @@ L = 1.145;  W = 0.805;  g = 9.81;
 %% Felt + slope, measured from the overhead full-board video (ball_video.mp4, 2026-10-30, scale from the board edges).
 % Re-simulating that whole shot with these two numbers lands within 0.6 cm on average (1.8 cm max) of the real ball
 % over 3.6 s. A speed-dependent drag fitted no better, so drag stays one constant.
-% Re-fitted 2026-11-27 to the two newest videos (WIN_20261127_15_14_14 / _15_14_48, new one-position ramp, ~60-62 deg,
-% both crossed the A-D edge ~20 cm from A): replay error 0.4-0.5 cm mean, 1.6 cm max.
-c_r = 0.33;                               % felt drag (m/s^2)
-ag  = -0.385 * [cosd(60), sind(60)];      % slope pull (m/s^2) toward A, 60 deg from the A-D edge
+% Re-fitted 2026-11-27 to 18 shots on the new ramp (WIN_20261127_15_14..15_38 videos, 9 aimed at each cup,
+% 4 went in): one exit speed + these two numbers replay every shot within 1-2.7 cm on average.
+c_r = 0.30;                               % felt drag (m/s^2)
+ag  = -0.37 * [cosd(64), sind(64)];       % slope pull (m/s^2) toward A, 64 deg from the A-D edge
 % Chute exit speed from physics, geometry measured from the team's STL export (発射台ver3 + ゴルフボール, 2026-10-30):
 %  - chute floor slopes 23.9 deg, 114 mm long; rails 4 mm tall, 40 mm apart -> ball rolls on the floor (not the rails)
 %  - at release the ball rests against the backstop: its CENTRE is 59.2 mm above the felt; on the felt it is r above
@@ -20,7 +20,9 @@ r_ball = 0.02135;  h_release = 0.0592;  th_ramp = 23.9 * pi/180;  gap = 0.040;  
 assert(sqrt(r_ball^2 - (r_ball - rail)^2) < gap/2, 'ball rides on the rails, not the floor: use rolling radius sqrt(r^2-(gap/2)^2)');
 drop = h_release - r_ball;                                % ball centre drop: 3.8 cm (the backstop keeps it off the very top)
 v0_ideal = sqrt(10/7 * g * drop) * (5*cos(th_ramp) + 2) / 7;   % ideal physics: 0.68 m/s
-v0 = 0.68;                                % measured on the new ramp (newest two videos); equals v0_ideal
+v0 = 0.70;                                % measured on the new ramp at the default release height (18 shots)
+% Other release heights (ramp-height slider in the 3D view): same chute, speed scales with sqrt(drop)
+v0h = @(h) v0 * sqrt(max(h - r_ball, 0) / (h_release - r_ball));
 
 %% Goals (cups sit just off the felt edge, beside corner A)
 cupA_B = [0.1364, 0.050]; % [centre along y, inner opening] on edge x=0 (A-B edge)   } from the goal STL (ゴール):
@@ -38,7 +40,8 @@ th_list = 0:0.1:90;       % angle (deg): 0 = chute along the D->A edge toward A,
 th_design = 28;           % angle the peg locks the chute at in the STL assembly; the 3D board opens here
 
 S = struct('L', L, 'W', W, 'g', g, 'ag', ag, 'c_r', c_r, 'v0', v0, 'P0at', P0at, 'pivot', pivot, 'r_exit', r_exit, ...
-           'r_back', r_back, 'r_base', r_base, 'h_base', h_base, 'cupA_B', cupA_B, 'cupA_D', cupA_D, 'th_design', th_design);
+           'r_back', r_back, 'r_base', r_base, 'h_base', h_base, 'cupA_B', cupA_B, 'cupA_D', cupA_D, 'th_design', th_design, ...
+           'h0', h_release, 'v0h', v0h, 'r_ball', r_ball, 'th_ramp', th_ramp);
 [win, hit, exitPt] = scoring_windows(S, th_list);
 
 %% Self-check: ball released at rest with no drag must roll toward A
