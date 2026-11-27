@@ -3,7 +3,7 @@ function ramp_slider(f, S)
 %   angle slider: ramp angle 0-90 deg (arrows = 0.1 deg, track click = 1 deg) -> path, ball, IN/MISS redraw live
 %   height slider: release height of the ball centre above the felt (cm). Default (STL) is marked; changing it changes
 %                  the exit speed (v ~ sqrt(drop)) and recomputes the scoring windows. A marker on the chute shows it.
-%   buttons: Play (animate current shot), Stop, Aim A-B / Aim A-D (middle of that cup's widest window), 26-30 deg presets
+%   buttons: Play (animate current shot), Stop, Aim A-B / Aim A-D (middle of that cup's widest window), 28-32 deg presets
 % Moving a slider or pressing any button stops a running animation. Fresh board: close all; board3d
 % ramp_slider — 3D表示に操作パネル：角度スライダー、ランプ高さスライダー（既定値に印）、再生／停止／狙いボタン、成功角度範囲。
 
@@ -50,13 +50,13 @@ uicontrol(f, 'Style', 'pushbutton', 'Units', 'normalized', 'Position', [0.85 0.3
           'String', 'Reset / 既定', 'Callback', @(~, ~) resetHeight(h, zB));
 
 % preset angles: toggle buttons light up when the slider is on one; 'Snap' makes the slider jump between them only
-h.presets = 26:30;  h.pre = zeros(1, numel(h.presets));
+h.presets = 28:32;  h.pre = zeros(1, numel(h.presets));
 for i = 1:numel(h.presets)
     h.pre(i) = uicontrol(f, 'Style', 'togglebutton', 'Units', 'normalized', 'Position', [0.02 + 0.09*(i-1) 0.255 0.08 0.05], ...
                          'String', sprintf('%d°', h.presets(i)));
 end
 h.snap = uicontrol(f, 'Style', 'checkbox', 'Units', 'normalized', 'Position', [0.48 0.255 0.40 0.05], 'BackgroundColor', 'w', ...
-                   'String', 'Snap to 26–30° / 26～30°にスナップ');
+                   'String', 'Snap to 28–32° / 28～32°にスナップ');
 
 btn = @(x, w, str, fn) uicontrol(f, 'Style', 'pushbutton', 'Units', 'normalized', 'Position', [x 0.185 w 0.055], ...
                                   'String', str, 'Callback', fn);
