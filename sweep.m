@@ -8,8 +8,10 @@ L = 1.145;  W = 0.805;  g = 9.81;
 %% Felt + slope, measured from the overhead full-board video (ball_video.mp4, 2026-10-30, scale from the board edges).
 % Re-simulating that whole shot with these two numbers lands within 0.6 cm on average (1.8 cm max) of the real ball
 % over 3.6 s. A speed-dependent drag fitted no better, so drag stays one constant.
-c_r = 0.34;                               % felt drag (m/s^2)
-ag  = -0.38 * [cosd(61), sind(61)];       % slope pull (m/s^2) toward A, 61 deg from the A-D edge (corner heights predicted 0.35 at 71 deg)
+% Re-fitted 2026-11-27 to ball_video_2 (28 deg shot that went into the A-B cup): replay error 0.1 cm mean, 0.3 cm max.
+% Old values from ball_video.mp4 were c_r 0.34, slope 0.38 at 61 deg, v0 0.68 (sim missed at 28 deg).
+c_r = 0.35;                               % felt drag (m/s^2)
+ag  = -0.37 * [cosd(52), sind(52)];       % slope pull (m/s^2) toward A, 52 deg from the A-D edge
 % Chute exit speed from physics, geometry measured from the team's STL export (発射台ver3 + ゴルフボール, 2026-10-30):
 %  - chute floor slopes 23.9 deg, 114 mm long; rails 4 mm tall, 40 mm apart -> ball rolls on the floor (not the rails)
 %  - at release the ball rests against the backstop: its CENTRE is 59.2 mm above the felt; on the felt it is r above
@@ -17,7 +19,8 @@ ag  = -0.38 * [cosd(61), sind(61)];       % slope pull (m/s^2) toward A, 61 deg 
 r_ball = 0.02135;  h_release = 0.0592;  th_ramp = 23.9 * pi/180;  gap = 0.040;  rail = 0.004;
 assert(sqrt(r_ball^2 - (r_ball - rail)^2) < gap/2, 'ball rides on the rails, not the floor: use rolling radius sqrt(r^2-(gap/2)^2)');
 drop = h_release - r_ball;                                % ball centre drop: 3.8 cm (the backstop keeps it off the very top)
-v0 = sqrt(10/7 * g * drop) * (5*cos(th_ramp) + 2) / 7;   % ponytail: ideal physics (0.68 m/s); a filmed release would confirm it
+v0_ideal = sqrt(10/7 * g * drop) * (5*cos(th_ramp) + 2) / 7;   % ideal physics: 0.68 m/s
+v0 = 0.70;                                % measured exit speed from ball_video_2 (filmed release, 28 deg)
 
 %% Goals (cups sit just off the felt edge, beside corner A)
 cupA_B = [0.1364, 0.050]; % [centre along y, inner opening] on edge x=0 (A-B edge)   } from the goal STL (ゴール):
