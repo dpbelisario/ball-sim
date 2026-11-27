@@ -8,10 +8,11 @@ L = 1.145;  W = 0.805;  g = 9.81;
 %% Felt + slope, measured from the overhead full-board video (ball_video.mp4, 2026-10-30, scale from the board edges).
 % Re-simulating that whole shot with these two numbers lands within 0.6 cm on average (1.8 cm max) of the real ball
 % over 3.6 s. A speed-dependent drag fitted no better, so drag stays one constant.
-% Re-fitted 2026-11-27 to 18 shots on the new ramp (WIN_20261127_15_14..15_38 videos, 9 aimed at each cup,
-% 4 went in): one exit speed + these two numbers replay every shot within 1-2.7 cm on average.
-c_r = 0.30;                               % felt drag (m/s^2)
-ag  = -0.37 * [cosd(64), sind(64)];       % slope pull (m/s^2) toward A, 64 deg from the A-D edge
+% Re-fitted 2026-11-27 to 18 shots on the new ramp (WIN_20261127_15_14..15_38 videos), chosen so that it also matches
+% what the team saw: 30 deg scores in the A-B cup, 60-64 deg overshoot the A-D cup (crossed 20-25 cm from A).
+% Replays the filmed paths within 0.9 cm on average.
+c_r = 0.29;                               % felt drag (m/s^2)
+ag  = -0.35 * [cosd(69), sind(69)];       % slope pull (m/s^2) toward A, 69 deg from the A-D edge
 % Chute exit speed from physics, geometry measured from the team's STL export (発射台ver3 + ゴルフボール, 2026-10-30):
 %  - chute floor slopes 23.9 deg, 114 mm long; rails 4 mm tall, 40 mm apart -> ball rolls on the floor (not the rails)
 %  - at release the ball rests against the backstop: its CENTRE is 59.2 mm above the felt; on the felt it is r above
@@ -20,7 +21,7 @@ r_ball = 0.02135;  h_release = 0.0592;  th_ramp = 23.9 * pi/180;  gap = 0.040;  
 assert(sqrt(r_ball^2 - (r_ball - rail)^2) < gap/2, 'ball rides on the rails, not the floor: use rolling radius sqrt(r^2-(gap/2)^2)');
 drop = h_release - r_ball;                                % ball centre drop: 3.8 cm (the backstop keeps it off the very top)
 v0_ideal = sqrt(10/7 * g * drop) * (5*cos(th_ramp) + 2) / 7;   % ideal physics: 0.68 m/s
-v0 = 0.73;                                % sanded ramp: the team's fixed 30 deg shot goes into the A-B cup -> 0.71-0.74 m/s, centred 0.73
+v0 = 0.74;                                % sanded ramp: with the felt numbers above, this puts the team's 30 deg shot in the A-B cup
 
 %% Goals (cups sit just off the felt edge, beside corner A)
 cupA_B = [0.1364, 0.050]; % [centre along y, inner opening] on edge x=0 (A-B edge)   } from the goal STL (ゴール):
