@@ -11,17 +11,20 @@ L = 1.145;  W = 0.805;  g = 9.81;
 % Re-fitted 2026-11-27 to 18 shots on the new ramp (WIN_20261127_15_14..15_38 videos), chosen so that it also matches
 % what the team saw: 30 deg scores in the A-B cup, 60-64 deg overshoot the A-D cup (crossed 20-25 cm from A).
 % Replays the filmed paths within 0.9 cm on average.
-c_r = 0.29;                               % felt drag (m/s^2)
-ag  = -0.35 * [cosd(69), sind(69)];       % slope pull (m/s^2) toward A, 69 deg from the A-D edge
+% Re-fitted 2026-12-11 to 9 shots (WIN_20261211_15_53..15_55, 30 and 57 deg settings, all missed): replays them
+% within 1-2 cm on average. Measured exit speed 0.69-0.71 m/s at the old 59.2 mm release = 1.03 x ideal physics.
+c_r = 0.357;                              % felt drag (m/s^2)
+ag  = -0.423 * [cosd(61), sind(61)];      % slope pull (m/s^2) toward A, 61 deg from the A-D edge
 % Chute exit speed from physics, geometry measured from the team's STL export (発射台ver3 + ゴルフボール, 2026-10-30):
 %  - chute floor slopes 23.9 deg, 114 mm long; rails 4 mm tall, 40 mm apart -> ball rolls on the floor (not the rails)
 %  - at release the ball rests against the backstop: its CENTRE is 59.2 mm above the felt; on the felt it is r above
 %  - rolling without slipping: v = sqrt(10/7 g drop); sharp chute -> felt corner costs v' = v (5 cos(theta) + 2) / 7
-r_ball = 0.02135;  h_release = 0.0592;  th_ramp = 23.9 * pi/180;  gap = 0.040;  rail = 0.004;
+r_ball = 0.02135;  h_release = 0.0652;  th_ramp = 23.9 * pi/180;  gap = 0.040;  rail = 0.004;
 assert(sqrt(r_ball^2 - (r_ball - rail)^2) < gap/2, 'ball rides on the rails, not the floor: use rolling radius sqrt(r^2-(gap/2)^2)');
 drop = h_release - r_ball;                                % ball centre drop: 3.8 cm (the backstop keeps it off the very top)
 v0_ideal = sqrt(10/7 * g * drop) * (5*cos(th_ramp) + 2) / 7;   % ideal physics: 0.68 m/s
-v0 = 0.68;                                % ideal-physics exit speed (user request 2026-12-11)
+v0 = 1.03 * v0_ideal;                     % measured 1.03 x ideal. Release raised 6 mm (59.2 -> 65.2 mm ball centre,
+                                          % backstop 15 mm further up the chute) -> 0.75 m/s so BOTH cups have a window
 
 %% Goals (cups sit just off the felt edge, beside corner A)
 cupA_B = [0.1364, 0.050]; % [centre along y, inner opening] on edge x=0 (A-B edge)   } from the goal STL (ゴール):
