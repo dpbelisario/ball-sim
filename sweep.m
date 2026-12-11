@@ -26,7 +26,7 @@ r_ball = 0.02135;  h_release = 0.0589 + raise_mm/1000;  th_ramp = 23.9 * pi/180;
 drop = h_release - r_ball;                                % ball centre drop: 3.8 cm at raise_mm = 0
 v0_ideal = sqrt(10/7 * g * drop) * (5*cos(th_ramp) + 2) / 7;   % ideal physics: 0.68 m/s at raise_mm = 0
 v0 = 1.03 * v0_ideal;                     % measured: 0.70 m/s as printed, 0.78 m/s at +10 mm
-chuteFile = 'chute_ver4.stl';  if raise_mm == 10, chuteFile = 'chute_ver4_plus10.stl'; end
+chuteFile = 'chute_ver4.stl';  if raise_mm == 10, chuteFile = 'chute_ver4_plus10.stl'; elseif raise_mm == 6, chuteFile = 'chute_ver4_plus6.stl'; end
 
 %% Goals (cups sit just off the felt edge, beside corner A)
 cupA_B = [0.1364, 0.050]; % [centre along y, inner opening] on edge x=0 (A-B edge)   } from the goal STL (ゴール):
