@@ -21,7 +21,7 @@ r_ball = 0.02135;  h_release = 0.0592;  th_ramp = 23.9 * pi/180;  gap = 0.040;  
 assert(sqrt(r_ball^2 - (r_ball - rail)^2) < gap/2, 'ball rides on the rails, not the floor: use rolling radius sqrt(r^2-(gap/2)^2)');
 drop = h_release - r_ball;                                % ball centre drop: 3.8 cm (the backstop keeps it off the very top)
 v0_ideal = sqrt(10/7 * g * drop) * (5*cos(th_ramp) + 2) / 7;   % ideal physics: 0.68 m/s
-v0 = 0.74;                                % sanded ramp: with the felt numbers above, this puts the team's 30 deg shot in the A-B cup
+v0 = 0.68;                                % ideal-physics exit speed (user request 2026-12-11)
 
 %% Goals (cups sit just off the felt edge, beside corner A)
 cupA_B = [0.1364, 0.050]; % [centre along y, inner opening] on edge x=0 (A-B edge)   } from the goal STL (ゴール):
