@@ -15,16 +15,18 @@ L = 1.145;  W = 0.805;  g = 9.81;
 % within 1-2 cm on average. Measured exit speed 0.69-0.71 m/s at the old 59.2 mm release = 1.03 x ideal physics.
 c_r = 0.357;                              % felt drag (m/s^2)
 ag  = -0.423 * [cosd(61), sind(61)];      % slope pull (m/s^2) toward A, 61 deg from the A-D edge
-% Chute exit speed from physics, geometry measured from the team's STL export (発射台ver3 + ゴルフボール, 2026-10-30):
-%  - chute floor slopes 23.9 deg, 114 mm long; rails 4 mm tall, 40 mm apart -> ball rolls on the floor (not the rails)
-%  - at release the ball rests against the backstop: its CENTRE is 59.2 mm above the felt; on the felt it is r above
+% Chute: 発射台ver4 (A6発射台ver4.STL, 2026-12-11): floor 23.9 deg, 118.5 mm long, 40 mm side walls 43.2 mm apart.
+% At release the ball sits against the backstop with its CENTRE 58.9 mm above the felt.
 %  - rolling without slipping: v = sqrt(10/7 g drop); sharp chute -> felt corner costs v' = v (5 cos(theta) + 2) / 7
-r_ball = 0.02135;  h_release = 0.0652;  th_ramp = 23.9 * pi/180;  gap = 0.040;  rail = 0.004;
-assert(sqrt(r_ball^2 - (r_ball - rail)^2) < gap/2, 'ball rides on the rails, not the floor: use rolling radius sqrt(r^2-(gap/2)^2)');
-drop = h_release - r_ball;                                % ball centre drop: 3.8 cm (the backstop keeps it off the very top)
-v0_ideal = sqrt(10/7 * g * drop) * (5*cos(th_ramp) + 2) / 7;   % ideal physics: 0.68 m/s
-v0 = 1.03 * v0_ideal;                     % measured 1.03 x ideal. Release raised 6 mm (59.2 -> 65.2 mm ball centre,
-                                          % backstop 15 mm further up the chute) -> 0.75 m/s so BOTH cups have a window
+%  - measured from the 2026-12-11 videos: real exit speed = 1.03 x that (0.70 m/s)
+% raise_mm: how much higher the backstop sits. 0 = ver4 as printed. 10 = A6発射台ver4_+10mm.STL
+% (floor 24.7 mm longer up the slope, top step 22.6 mm further back, back wall 10 mm taller).
+raise_mm = 0;
+r_ball = 0.02135;  h_release = 0.0589 + raise_mm/1000;  th_ramp = 23.9 * pi/180;
+drop = h_release - r_ball;                                % ball centre drop: 3.8 cm at raise_mm = 0
+v0_ideal = sqrt(10/7 * g * drop) * (5*cos(th_ramp) + 2) / 7;   % ideal physics: 0.68 m/s at raise_mm = 0
+v0 = 1.03 * v0_ideal;                     % measured: 0.70 m/s as printed, 0.78 m/s at +10 mm
+chuteFile = 'chute_ver4.stl';  if raise_mm == 10, chuteFile = 'chute_ver4_plus10.stl'; end
 
 %% Goals (cups sit just off the felt edge, beside corner A)
 cupA_B = [0.1364, 0.050]; % [centre along y, inner opening] on edge x=0 (A-B edge)   } from the goal STL (ゴール):
@@ -42,7 +44,7 @@ th_list = 0:0.1:90;       % angle (deg): 0 = chute along the D->A edge toward A,
 th_design = 30;           % angle the peg locks the chute at in the STL assembly; the 3D board opens here
 
 S = struct('L', L, 'W', W, 'g', g, 'ag', ag, 'c_r', c_r, 'v0', v0, 'P0at', P0at, 'pivot', pivot, 'r_exit', r_exit, ...
-           'r_back', r_back, 'r_base', r_base, 'h_base', h_base, 'cupA_B', cupA_B, 'cupA_D', cupA_D, 'th_design', th_design);
+           'r_back', r_back, 'r_base', r_base, 'h_base', h_base, 'cupA_B', cupA_B, 'cupA_D', cupA_D, 'th_design', th_design, 'chuteFile', chuteFile);
 [win, hit, exitPt] = scoring_windows(S, th_list);
 
 %% Self-check: ball released at rest with no drag must roll toward A

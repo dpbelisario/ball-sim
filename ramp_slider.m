@@ -11,7 +11,7 @@ ax = findobj(f, 'Type', 'axes');  ax = ax(1);
 zB = @(x, y) bilin(S.zc, min(max(x, 0), S.L)/S.L, min(max(y, 0), S.W)/S.W);
 [h.sx, h.sy, h.sz] = sphere(16);
 h.path  = plot3(ax, NaN, NaN, NaN, '-', 'LineWidth', 4, 'Color', [0.9 0 0]);   % red path, like the tracking video (grows during Play)
-[Fc, Vc] = read_stl(fullfile(fileparts(mfilename('fullpath')), 'cad', 'chute.stl'));   % chute from the STL, set at S.th_design
+[Fc, Vc] = read_stl(fullfile(fileparts(mfilename('fullpath')), 'cad', S.chuteFile));  % chute from the STL, set at S.th_design
 h.chuteV = Vc;
 h.chute = patch(ax, 'Faces', Fc, 'Vertices', Vc .* [1 -1 1], 'FaceColor', [0.1 0.1 0.12], 'EdgeColor', 'none', 'FaceLighting', 'gouraud');
 h.ball  = findobj(f, 'Tag', 'ball');
